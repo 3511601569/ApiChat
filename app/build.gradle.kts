@@ -15,6 +15,23 @@ android {
         versionName = "1.0"
     }
 
+    // 签名配置：优先读环境变量（CI 用），本地没有就跳过
+    val envStoreFile = System.getenv("KEY_STORE_FILE")
+    val envStorePassword = System.getenv("KEY_STORE_PASSWORD")
+    val envKeyAlias = System.getenv("KEY_ALIAS")
+    val envKeyPassword = System.getenv("KEY_PASSWORD")
+
+    signingConfigs {
+        if (envStoreFile != null && envStorePassword != null && envKeyAlias != null && envKeyPassword != null) {
+            create("release") {
+                storeFile = file(envStoreFile)
+                storePassword = envStorePassword
+                keyAlias = envKeyAlias
+                keyPassword = envKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -22,6 +39,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // 有签名配置就用，没有就还是空签名（本地构建时）
+            if (envStoreFile != null) {
+                signingConfig = signingConfigs.findByName("release")
+            }
         }
     }
 
